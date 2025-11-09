@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Yusuf's Online Revision Schedule</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#94a3b8; --accent:#60a5fa; --accent-2:#34d399;
+      --love:#ff3366; --love-dark:#e91e63; --live:#00e676;
+      --glass:rgba(255,255,255,0.03); --glass-2:rgba(255,255,255,0.02);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#071122 0%, #071b2b 60%);color:#e6eef8;overflow-x:hidden}
+    .wrap{max-width:1100px;margin:28px auto;padding:24px;position:relative}
+    header{display:flex;gap:20px;align-items:center}
+    .logo{width:72px;height:72px;border-radius:14px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;box-shadow:0 6px 24px rgba(0,0,0,0.5)}
+    h1{font-size:22px;margin:0}
+    p.lead{margin:4px 0 0;color:var(--muted)}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:22px;margin-top:20px}
+    .board{background:linear-gradient(180deg,var(--card), #071126);border-radius:14px;padding:18px;box-shadow:0 8px 40px rgba(2,6,23,0.6)}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .btn{background:var(--glass);border:1px solid rgba(255,255,255,0.03);color:var(--accent);padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:600;transition:0.2s}
+    .btn:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(96,165,250,0.3)}
+    .btn.active{background:var(--accent);color:#0f172a;}
+    .btn.ghost{background:transparent;border:1px dashed rgba(255,255,255,0.04);color:var(--muted)}
+    .timeline{margin-top:16px}
+    .event{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);border:1px solid var(--glass-2);margin-bottom:12px;transition:0.3s;position:relative}
+    .event:hover{transform:translateX(6px);border-color:var(--accent)}
+    .event.loved{border:2px solid var(--love);box-shadow:0 0 20px rgba(255,51,102,0.4)}
+    .event.live{border:3px solid var(--live);box-shadow:0 0 30px rgba(0,230,118,0.6);animation:pulseLive 2s infinite}
+    @keyframes pulseLive{0%,100%{box-shadow:0 0 30px rgba(0,230,118,0.6)} 50%{box-shadow:0 0 50px rgba(0,230,118,0.9)}}
+    .dateChip{min-width:84px;padding:8px;border-radius:8px;background:linear-gradient(180deg,#08121b,#071026);text-align:center;border:1px solid rgba(255,255,255,0.02)}
+    .dateChip .day{font-size:18px;font-weight:800;color:#fff}
+    .dateChip .month{font-size:12px;color:var(--muted);margin-top:4px}
+    .evBody{flex:1}
+    .evTitle{font-weight:700;margin:0}
+    .evMeta{color:var(--muted);font-size:13px;margin-top:6px}
+    .tags{margin-top:8px;display:flex;gap:8px}
+    .tag{padding:6px 8px;border-radius:999px;background:rgba(255,255,255,0.03);font-size:12px;color:var(--muted)}
+    .actions{display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap}
+    .small{padding:6px 10px;border-radius:8px;font-weight:600;font-size:12px;transition:0.3s;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+    .primary{background:linear-gradient(90deg,var(--accent),#7dd3fc);color:#02203a}
+    .love-btn{background:linear-gradient(90deg,var(--love),#ff6b9d);color:white;box-shadow:0 4px 15px rgba(255,51,102,0.4)}
+    .love-btn.loved{background:linear-gradient(90deg,var(--love-dark),#c2185b);transform:scale(1.05);box-shadow:0 6px 20px rgba(233,30,99,0.6)}
+    .join-btn{background:linear-gradient(90deg,#00e676,#00bfa5);color:#001a0f;font-weight:800;padding:12px 20px !important;font-size:15px !important;animation:glow 1.5s infinite}
+    @keyframes glow{0%,100%{box-shadow:0 0 20px rgba(0,230,118,0.8)} 50%{box-shadow:0 0 40px rgba(0,230,118,1)}}
+    .side{position:sticky;top:24px;background:linear-gradient(180deg,#071428,#071126);padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.02)}
+    .next .when{font-weight:800;font-size:18px}
+    .countdown{font-size:20px;font-weight:800;margin-top:8px;color:var(--accent-2)}
+    footer{margin-top:26px;color:var(--muted);font-size:13px;text-align:center}
+    @media (max-width:900px){.grid{grid-template-columns:1fr}.side{position:relative}}
+
+    .notif{position:fixed;top:20px;left:20px;background:var(--love);color:#fff;padding:14px 28px;border-radius:12px;font-weight:700;z-index:1000;opacity:0;transform:translateY(-20px);transition:0.4s;box-shadow:0 10px 30px rgba(255,51,102,0.5)}
+    .notif.show{opacity:1;transform:translateY(0)}
+    .notif.live{background:var(--live);box-shadow:0 10px 30px rgba(0,230,118,0.6)}
+
+    .hearts{display:none;position:absolute;top:50%;left:50%;pointer-events:none;z-index:10}
+    .hearts.active{display:block}
+    .heartParticle{position:absolute;width:18px;height:18px;background:var(--love);clip-path:polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);animation:fly 1.2s ease-out forwards;opacity:0}
+    @keyframes fly{0%{transform:translate(-50%,-50%) scale(0);opacity:0} 30%{opacity:1} 100%{transform:translate(var(--x),var(--y)) scale(0);opacity:0}}
+
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,0.92);display:none;align-items:center;justify-content:center;z-index:999;backdrop-filter:blur(12px)}
+    .popup{max-width:500px;width:90%;background:linear-gradient(135deg,#1e293b,#0f172a);border-radius:20px;padding:32px;text-align:left;box-shadow:0 20px 60px rgba(0,0,0,0.7);transform:scale(0.8);opacity:0;transition:0.4s}
+    .popup.show{transform:scale(1);opacity:1}
+    .closeBtn{position:absolute;top:16px;right:20px;background:none;border:none;color:#94a3b8;font-size:32px;cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">YG</div>
+      <div>
+        <h1>Online Revision Schedule — November 2025</h1>
+        <p class="lead">Led by your Class Leader — <strong>Yusuf Mohamed Ghoneim</strong></p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="board">
+        <div class="controls">
+          <button class="btn active" id="showAllBtn">Show all</button>
+          <button class="btn ghost" id="showUpcomingBtn">Next Session Only</button>
+          <button class="btn ghost" id="markAllDone">Mark All Done</button>
+          <button class="btn ghost" id="unmarkAll">Unmark All</button>
+          <button class="btn" id="contactBtn">Contact Yusuf</button>
+          <div style="flex:1"></div>
+          <div style="color:var(--muted);font-size:13px">Heart = excited • Green = LIVE NOW!</div>
+        </div>
+        <div class="timeline" id="timeline"></div>
+      </div>
+
+      <aside class="side">
+        <div class="next">
+          <div style="flex:1">
+            <div style="color:var(--muted);font-size:13px">Next Session</div>
+            <div class="when" id="nextTitle">Loading...</div>
+            <div class="countdown" id="countdown">—</div>
+          </div>
+        </div>
+        <div style="margin-top:20px;background:rgba(255,51,102,0.15);padding:16px;border-radius:12px;border:2px solid var(--love);text-align:center;display:none" id="lovedBox">
+          <div style="font-size:48px">Heart</div>
+          <p style="margin:8px 0 0;font-weight:700;font-size:18px" id="lovedText">You loved this one!</p>
+        </div>
+      </aside>
+    </div>
+
+    <footer>
+      Made with love & magic by <strong>Yusuf Mohamed Ghoneim</strong>
+    </footer>
+  </div>
+
+  <div class="notif" id="notif">You loved this revision!</div>
+
+  <!-- Popups -->
+  <div class="overlay" id="detailsOverlay">
+    <div class="popup" id="detailsPopup">
+      <button class="closeBtn" id="closeDetails">×</button>
+      <h2 id="popupTitle">Session Details</h2>
+      <div style="font-size:20px;font-weight:700;color:var(--accent);margin:12px 0" id="popupSubject">Subject</div>
+      <p><strong>Date:</strong> <span id="popupDate">—</span> • <strong>Time:</strong> 6:00 – 7:00 PM</p>
+      <p><strong>Platform:</strong> Google Meet</p>
+      <hr style="border:1px solid rgba(255,255,255,0.1);margin:20px 0">
+      <p><strong>Portion:</strong></p>
+      <ul id="popupPortion"></ul>
+    </div>
+  </div>
+
+  <div class="overlay" id="contactOverlay">
+    <div class="popup" id="contactPopup">
+      <button class="closeBtn" id="closePopup">×</button>
+      <h2>Need Help?</h2>
+      <p>Email Yusuf anytime:</p>
+      <div style="margin:20px 0;padding:16px 32px;background:var(--accent);color:#0f172a;border-radius:50px;font-weight:700;font-size:17px;display:inline-block;cursor:pointer" id="emailLink">
+        yusuf6609@alkamalazra.com
+      </div>
+      <p style="color:#94a3b8;font-size:14px">Click to copy</p>
+    </div>
+  </div>
+
+  <script>
+    // CHANGE THIS TO YOUR REAL MEET LINK!
+    const MEET_LINK = "https://meet.google.com/abc-defg-hij";  // YOUR LINK HERE
+
+    const YEAR = new Date().getFullYear();
+    const rawEvents = [
+      {date:`${YEAR}-11-12`, title:"REVISION FOR THE MATH EXAM", subject:"Math", portion:["Algebra 8-5", "9-2 Factoring", "9-3 Square Roots", "9-5 Formula", "9-6 Systems", "10-6 Operations", "10-7 Inverse"]},
+      {date:`${YEAR}-11-16`, title:"REVISION FOR THE PHYSICS EXAM", subject:"Physics", portion:["Waves Module 11", "Lessons 1–3", "Google Classroom"]},
+      {date:`${YEAR}-11-17`, title:"QUICK REVISION FOR THE ISLAMIC EXAM", subject:"Islamic", portion:["أصحاب الكهف", "المدارس الفقهية", "سكينة بنت الحسين", "الوقف", "أحكام التجويد"]},
+      {date:`${YEAR}-11-18`, title:"REVISION FOR THE CHEMISTRY EXAM", subject:"Chemistry", portion:["Periodic Trends", "Covalent & Metallic Bonds", "Naming Molecules", "Google Classroom"]},
+      {date:`${YEAR}-11-19`, title:"REVISION FOR THE ARABIC EXAM", subject:"Arabic", portion:["بان الخليط", "الخبز", "الاستعارة", "صيغ المبالغة", "مهارات كتابية"]},
+      {date:`${YEAR}-11-23`, title:"REVISION FOR THE ENGLISH EXAM", subject:"English", portion:["Unseen", "Scary Movies", "Four Freedoms", "Caged Bird", "Grammar: Passive & Phrases"]},
+      {date:`${YEAR}-11-25`, title:"REVISION FOR THE BIOLOGY EXAM", subject:"Biology", portion:["Cellular Respiration", "Fermentation", "Meiosis"]}
+    ];
+
+    function formatDate(dStr){
+      const d = new Date(dStr + 'T18:00:00');
+      return {
+        day: d.getDate(),
+        month: d.toLocaleString('en', {month:'short'}),
+        iso: d.toISOString().slice(0,10),
+        full: d.toLocaleString('en', {weekday:'long', month:'short', day:'numeric'}),
+        timestamp: d.getTime()
+      };
+    }
+
+    const timelineEl = document.getElementById('timeline');
+    const notif = document.getElementById('notif');
+    const lovedBox = document.getElementById('lovedBox');
+    const lovedText = document.getElementById('lovedText');
+    let events = rawEvents.map(e => ({...e, done: false, loved: false, ...formatDate(e.date)}));
+    let currentFilter = 'all';
+    let currentLoved = null;
+
+    function showNotif(msg, isLive = false) {
+      notif.textContent = msg;
+      notif.className = 'notif' + (isLive ? ' live' : '');
+      notif.classList.add('show');
+      setTimeout(() => notif.classList.remove('show'), 4000);
+    }
+
+    function createHearts(x, y) {
+      const container = document.createElement('div');
+      container.className = 'hearts active';
+      container.style.left = x + 'px';
+      container.style.top = y + 'px';
+      for (let i = 0; i < 18; i++) {
+        const h = document.createElement('div');
+        h.className = 'heartParticle';
+        const angle = (i * 20) * Math.PI / 180;
+        const dist = 60 + Math.random() * 50;
+        h.style.setProperty('--x', Math.cos(angle) * dist + 'px');
+        h.style.setProperty('--y', Math.sin(angle) * dist + 'px');
+        h.style.animationDelay = i * 0.03 + 's';
+        container.appendChild(h);
+      }
+      document.body.appendChild(container);
+      setTimeout(() => container.remove(), 1500);
+    }
+
+    function isLiveNow(ev) {
+      const now = Date.now();
+      const start = ev.timestamp;
+      const end = start + 60*60*1000; // +1 hour
+      return now >= start - 5*60*1000 && now <= end; // 5 min before to end
+    }
+
+    function renderEvents(filter = 'all'){
+      currentFilter = filter;
+      timelineEl.innerHTML = '';
+      const now = Date.now();
+
+      let list = events.sort((a,b) => a.timestamp - b.timestamp);
+
+      if (filter === 'upcoming') {
+        const nextOne = list.find(ev => ev.timestamp >= now && !ev.done);
+        if (!nextOne) {
+          timelineEl.innerHTML = '<p style="text-align:center;color:var(--accent-2);padding:80px;font-size:22px;font-weight:700">All done! You\'re a CHAMPION!</p>';
+          return;
+        }
+        list = [nextOne];
+      } else {
+        list = list.filter(ev => !ev.done || filter === 'all');
+      }
+
+      list.forEach(ev => {
+        const live = isLiveNow(ev);
+        const el = document.createElement('div');
+        el.className = 'event' + (ev.loved ? ' loved' : '') + (live ? ' live' : '');
+        if (ev.done) el.style.opacity = '0.5';
+
+        el.innerHTML = `
+          <div class="dateChip">
+            <div class="day">${ev.day}</div>
+            <div class="month">${ev.month}</div>
+          </div>
+          <div class="evBody">
+            <div class="evTitle">${ev.title}${live ? ' LIVE NOW!' : ''}</div>
+            <div class="evMeta">${ev.full} · <strong>${ev.subject}</strong> · 6–7 PM</div>
+            <div class="tags">
+              <div class="tag">Online</div>
+              <div class="tag">Google Meet</div>
+              ${live ? '<div class="tag" style="background:var(--live);color:#000">LIVE</div>' : ''}
+            </div>
+            <div class="actions">
+              <button class="small primary" data-action="details">Details</button>
+              <button class="small love-btn ${ev.loved ? 'loved' : ''}" data-action="love">
+                Heart ${ev.loved ? 'Filled Heart' : 'Empty Heart'}
+              </button>
+              <button class="small" data-action="toggle">${ev.done ? 'Undone' : 'Mark Done'}</button>
+              ${live ? `<button class="small join-btn" onclick="window.open('${MEET_LINK}','_blank')">
+                JOIN MEET NOW
+              </button>` : ''}
+            </div>
+          </div>
+        `;
+
+        // Heart button
+        const loveBtn = el.querySelector('[data-action="love"]');
+        if (loveBtn) loveBtn.onclick = (e) => {
+          e.stopPropagation();
+          const rect = loveBtn.getBoundingClientRect();
+          createHearts(rect.left + rect.width/2, rect.top + rect.height/2);
+
+          if (ev.loved) {
+            ev.loved = false;
+            currentLoved = null;
+            lovedBox.style.display = 'none';
+            showNotif('Unloved');
+          } else {
+            if (currentLoved) currentLoved.loved = false;
+            ev.loved = true;
+            currentLoved = ev;
+            lovedText.textContent = `You loved ${ev.subject}!`;
+            lovedBox.style.display = 'block';
+            showNotif(`You loved ${ev.subject}!`);
+          }
+          renderEvents(currentFilter);
+        };
+
+        el.querySelector('[data-action="details"]')?.addEventListener('click', () => showDetails(ev));
+        el.querySelector('[data-action="toggle"]')?.addEventListener('click', () => {
+          ev.done = !ev.done;
+          renderEvents(currentFilter);
+          updateNext();
+        });
+
+        timelineEl.appendChild(el);
+      });
+    }
+
+    function showDetails(ev){
+      document.getElementById('popupTitle').textContent = ev.title;
+      document.getElementById('popupSubject').textContent = ev.subject;
+      document.getElementById('popupDate').textContent = ev.full;
+      document.getElementById('popupPortion').innerHTML = ev.portion.map(l => `<li>${l}</li>`).join('');
+      document.getElementById('detailsOverlay').style.display = 'flex';
+      setTimeout(() => document.getElementById('detailsPopup').classList.add('show'), 10);
+    }
+
+    function updateNext(){
+      const future = events.filter(e => e.timestamp >= Date.now() && !e.done)
+                          .sort((a,b) => a.timestamp - b.timestamp);
+      const nextTitle = document.getElementById('nextTitle');
+      const countdown = document.getElementById('countdown');
+      if (future.length === 0) {
+        nextTitle.textContent = 'All sessions completed!';
+        countdown.textContent = 'You\'re a LEGEND!';
+        return;
+      }
+      const next = future[0];
+      const live = isLiveNow(next);
+      nextTitle.innerHTML = `${next.title} — ${next.day} ${next.month} ${live ? '<span style="color:var(--live);font-weight:900">LIVE NOW!</span>' : ''}`;
+      
+      if (window._cd) clearInterval(window._cd);
+      const tick = () => {
+        const diff = next.timestamp - Date.now();
+        if (live) {
+          countdown.innerHTML = 'LIVE NOW! JOIN!';
+          countdown.style.color = '#00e676';
+        } else if (diff <= 0) {
+          countdown.textContent = 'Starting any second...';
+        } else {
+          const d = Math.floor(diff / 86400000);
+          const h = String(Math.floor((diff % 86400000) / 3600000)).padStart(2,'0');
+          const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2,'0');
+          const s = String(Math.floor((diff % 60000) / 1000)).padStart(2,'0');
+          countdown.textContent = `${d}d ${h}h ${m}m ${s}s`;
+          countdown.style.color = 'var(--accent-2)';
+        }
+        renderEvents(currentFilter); // Auto-refresh for live status
+      };
+      tick();
+      window._cd = setInterval(tick, 1000);
+    }
+
+    // Buttons & Popups
+    document.getElementById('showAllBtn').onclick = () => {
+      document.querySelectorAll('.btn').forEach(b=>b.classList.remove('active'));
+      document.getElementById('showAllBtn').classList.add('active');
+      renderEvents('all');
+    };
+    document.getElementById('showUpcomingBtn').onclick = () => {
+      document.querySelectorAll('.btn').forEach(b=>b.classList.remove('active'));
+      document.getElementById('showUpcomingBtn').classList.add('active');
+      renderEvents('upcoming');
+    };
+    document.getElementById('markAllDone').onclick = () => { events.forEach(e=>e.done=true); renderEvents(currentFilter); updateNext(); };
+    document.getElementById('unmarkAll').onclick = () => { events.forEach(e=>e.done=false); renderEvents(currentFilter); updateNext(); };
+
+    document.getElementById('closeDetails').onclick = () => {
+      document.getElementById('detailsPopup').classList.remove('show');
+      setTimeout(() => document.getElementById('detailsOverlay').style.display = 'none', 400);
+    };
+    document.getElementById('contactBtn').onclick = () => {
+      document.getElementById('contactOverlay').style.display = 'flex';
+      setTimeout(() => document.getElementById('contactPopup').classList.add('show'), 10);
+    };
+    document.getElementById('closePopup').onclick = () => {
+      document.getElementById('contactPopup').classList.remove('show');
+      setTimeout(() => document.getElementById('contactOverlay').style.display = 'none', 400);
+    };
+    document.getElementById('emailLink').onclick = () => {
+      navigator.clipboard.writeText('yusuf6609@alkamalazra.com');
+      showNotif('Email copied!');
+    };
+    document.querySelectorAll('.overlay').forEach(ov => ov.onclick = e => {
+      if (e.target === ov) {
+        ov.querySelector('.popup').classList.remove('show');
+        setTimeout(() => ov.style.display = 'none', 400);
+      }
+    });
+
+    renderEvents();
+    updateNext();
+    setInterval(() => renderEvents(currentFilter), 30000); // Auto-refresh every 30s
+  </script>
+</body>
+</html>
